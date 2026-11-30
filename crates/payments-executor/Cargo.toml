@@ -1,0 +1,12 @@
+[package]
+name = "payments-executor"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+payments-domain.workspace = true
+payments-storage.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

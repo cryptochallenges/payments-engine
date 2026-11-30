@@ -1,0 +1,13 @@
+[package]
+name = "payments-cli"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+payments-executor.workspace = true
+payments-storage.workspace = true
+payments-csv.workspace = true
+anyhow.workspace = true
+
+[lints]
+workspace = true

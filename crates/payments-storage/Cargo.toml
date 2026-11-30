@@ -1,0 +1,10 @@
+[package]
+name = "payments-storage"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+payments-domain.workspace = true
+
+[lints]
+workspace = true
