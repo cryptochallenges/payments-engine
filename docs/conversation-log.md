@@ -644,3 +644,53 @@ User-facing messages through the request to include this log. Editor selections 
 ## 083 User
 
 > also the log of this conversation
+
+## Reviewer assistant follow-up
+
+Date: November 30, 2026 (America/Buenos_Aires).
+
+The user asked the reviewer assistant to inspect the implementation and make code
+changes. This section summarizes that review session and its verification results.
+
+### Requests and code changes
+
+| User request | Reviewer assistant action |
+| --- | --- |
+| Check whether the project uses `serde` and `csv`. | Confirmed direct use of `csv` and identified manual field conversions in the initial implementation. |
+| Replace manual conversions with Serde. | Clarified the choice between CSV with `serde` and JSON with `serde_json`. The user selected CSV with `serde`. Added typed input and account records. |
+| Make the state machine clearer, following the [State pattern example in Rust](https://refactoring.guru/design-patterns/state/rust/example). | Added concrete account and deposit state types that implement shared traits. Each state defines its permitted behavior. |
+| Make each account a state machine and use pattern matching for transitions. | Added `Account::apply(transaction, command)`. It selects `Active` or `Locked` behavior from the account status and returns the transition outcome. |
+| Separate command handlers and domain models into focused modules. | Split models by responsibility and added one handler module per command. |
+| Move `LedgerStore` from the executor crate to the storage crate. | Moved the trait to `payments-storage`, removed the storage dependency on the executor, and kept the executor generic over the injected store. |
+| Use the `csv` library for reading and writing. | Used CSV record deserialization with Serde and `csv::Writer::serialize` for account output. Kept domain checks for payment precision and positivity. |
+| Add runnable inputs and show their results. | Added six valid examples with expected CSV outputs and one invalid-precision example. Executed every example and checked its result. |
+
+The workspace checks passed after the code changes: 73 tests, formatting, and
+Clippy with warnings treated as errors. The added domain test checks that a
+chargeback locks only the account that owns the disputed deposit.
+
+### Example execution results
+
+Each valid example ran with an empty ledger and exited with status 0. Its standard
+output matched the expected CSV byte for byte, and standard error was empty.
+The inputs and expected files are listed in the [examples documentation](../examples/README.md).
+
+| Example | Client | Available | Held | Total | Locked |
+| --- | --- | --- | --- | --- | --- |
+| 01-basic | 1 | 9.5000 | 0.0000 | 9.5000 | false |
+| 02-dispute | 1 | -4.0000 | 10.0000 | 6.0000 | false |
+| 03-resolve | 1 | 6.0000 | 0.0000 | 6.0000 | false |
+| 04-chargeback | 1 | -4.0000 | 0.0000 | -4.0000 | true |
+| 05-ignored-commands | 1 | 3.0000 | 0.0000 | 3.0000 | false |
+| 05-ignored-commands | 2 | 0.0000 | 0.0000 | 0.0000 | false |
+| 05-ignored-commands | 3 | 0.0000 | 0.0000 | 0.0000 | false |
+| 06-multiple-clients | 1 | 0.0000 | 5.0000 | 5.0000 | true |
+| 06-multiple-clients | 2 | 17.6545 | 0.0000 | 17.6545 | false |
+| 06-multiple-clients | 3 | 0.0000 | 0.0000 | 0.0000 | false |
+
+The negative balances in examples 02 and 04 follow a withdrawal of 4.0000 before
+the dispute of the original 10.0000 deposit.
+
+The invalid-precision example exited with status 1, produced no account CSV, and
+reported the amount with five fractional digits on line 3. Its diagnostic repeats
+the underlying cause. That issue remains open.
